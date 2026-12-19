@@ -1,0 +1,21 @@
+/* TBATE Companion 2.0.0 */
+/* styles are injected by index.js */
+
+/* styles are injected by index.js */
+
+/* In-chat HUD motion (TBATE Living World V8.3 regex panels carry data-tbate-hud). Without this extension the panels still show, just without motion. */
+@keyframes tbateHudRise { from { opacity: 0; transform: translateY(6px) scale(.985); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tbateHudGlow { 0% { box-shadow: 0 0 0 1px rgba(124,92,255,.18) inset, 0 0 0 rgba(124,92,255,0); } 40% { box-shadow: 0 0 0 1px rgba(124,92,255,.35) inset, 0 0 26px rgba(124,92,255,.55); } 100% { box-shadow: 0 0 0 1px rgba(124,92,255,.18) inset, 0 0 16px rgba(124,92,255,.25); } }
+@keyframes tbateHudSweep { from { background-position: -160% 0; } to { background-position: 260% 0; } }
+@keyframes tbateCombatPulse { 0%,100% { box-shadow: 0 0 14px rgba(220,60,50,.25); } 50% { box-shadow: 0 0 24px rgba(220,60,50,.5); } }
+.mes_text [data-tbate-hud="ws"] { animation: tbateHudRise .55s ease-out both, tbateHudGlow 1.6s ease-out .2s both; }
+.mes_text [data-tbate-hud="ws"] > div:first-child { background-size: 220% 100% !important; animation: tbateHudSweep 2.4s ease-in-out .3s 1; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div { animation: tbateHudRise .45s ease-out both; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div:nth-child(2) { animation-delay: .08s; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div:nth-child(3) { animation-delay: .14s; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div:nth-child(4) { animation-delay: .2s; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div:nth-child(5) { animation-delay: .26s; }
+.mes_text [data-tbate-hud="ws"] > div:last-child > div:nth-child(n+6) { animation-delay: .32s; }
+.mes_text [data-tbate-hud="combat"] { animation: tbateHudRise .5s ease-out both, tbateCombatPulse 2.2s ease-in-out .5s 2; }
+.mes_text [data-tbate-hud="ledger"] { animation: tbateHudRise .5s ease-out .35s both; }
+@media (prefers-reduced-motion: reduce) { .mes_text [data-tbate-hud], .mes_text [data-tbate-hud] * { animation: none !important; } }
