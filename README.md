@@ -1,4 +1,4 @@
-# TBATE Companion 2.0
+# TBATE Companion 2.1
 
 One extension that shows **where you are and who you're with** in the TBATE Living World, as a single scene card:
 
@@ -10,6 +10,16 @@ One extension that shows **where you are and who you're with** in the TBATE Livi
 
 **Everything is inside the extension:** 151 place pictures, both maps and 268 portraits. It makes no web requests (web links are only a backup you can switch on in ⚙). It reads the WORLD STATE header in your browser, never calls the model and adds nothing to the prompt, so it costs zero tokens.
 
+## New in 2.1.0: SillyTavern and Lumiverse, and a real window
+
+- **One folder for both apps.** The same GitHub repository installs in SillyTavern and in Lumiverse.
+- **It behaves like a window.** Drag it by its top, pull any edge or corner to resize it. Double-click the top to put it back. It remembers its place and size. Maps and picture windows do the same on a wide screen.
+
+**Lumiverse:** Extensions → Install from Source → paste the link of your repository. It needs no permissions.
+**SillyTavern:** Extensions → Install extension → paste the same link.
+
+The files must lie at the top of the repository: `spindle.json` and `manifest.json` have to be visible on its first page, not inside a folder. If Lumiverse says "No spindle.json found", that is the reason.
+
 ## SillyTavern
 
 If you installed the earlier TBATE Companion, Party HUD or Location Viewer, remove them first (Extensions → Manage extensions → delete), so you don't get two panels.
@@ -20,15 +30,6 @@ Pick one way:
 - **By hand:** copy the `TBATE-Companion` folder into `SillyTavern/data/default-user/extensions/` (older versions: `SillyTavern/public/scripts/extensions/third-party/`) and reload the page.
 
 The card opens at the top right. Show or hide it from the extensions menu (magic wand) → **TBATE Companion**. **TBATE map** in the same menu opens the big map. On phones and narrow windows it starts hidden.
-
-## Lumiverse
-
-1. Make a **public** GitHub repository (for example `tbate-companion-lumiverse`) and upload the *contents* of `TBATE-Companion-Lumiverse` (spindle.json, dist/, presets/).
-2. In `spindle.json`, replace `YOUR-GITHUB-NAME` in the two links with your GitHub name.
-3. In Lumiverse, open Extensions, install from GitHub and paste the repository link. It needs no permissions.
-4. It is the **TBATE** tab in the side drawer.
-
-In Lumiverse all the pictures are packed into `dist/frontend.js` (about 16 MB, slightly smaller pictures than the SillyTavern build), because Lumiverse has no documented way for an extension to load its own image files. So there is no image folder to set up any more.
 
 ## The engine preset
 

@@ -1,11 +1,12 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "TBATE Companion",
   "identifier": "tbate_companion",
   "author": "Izzy",
-  "github": "https://github.com/YOUR-GITHUB-NAME/TBATE-Companion",
-  "homepage": "https://github.com/YOUR-GITHUB-NAME/TBATE-Companion",
-  "description": "Where you are and who is with you in the TBATE Living World: place picture, a mini map that opens a big zoomable map, and party portraits that match the story's point in time. All pictures are inside the extension. Uses no model tokens.",
+  "github": "https://github.com/j01463562-collab/TBATE-Companion",
+  "homepage": "https://github.com/j01463562-collab/TBATE-Companion",
+  "description": "Where you are and who is with you in the TBATE Living World: pictures, maps and party portraits.",
   "permissions": [],
-  "entry_frontend": "dist/frontend.js"
+  "entry_frontend": "dist/frontend.js",
+  "frontend_assets_dir": "."
 }

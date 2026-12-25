@@ -1,7 +1,8 @@
-/* TBATE Companion 2.0.0: where you are and who is with you, in one scene card.
+/* TBATE Companion 2.1.0: where you are and who is with you, in one scene card.
    Reads the WORLD STATE header of the TBATE Living World in your browser. Never calls the model, adds nothing to the prompt.
    Generated file: the place and portrait indexes are embedded below. */
 /* SillyTavern entry for TBATE Companion. One floating scene card. No model calls, nothing added to the prompt. */
+import { makeWindow } from './win.js';
 const TBC_HERE = (() => { try { return new URL('.', import.meta.url).href; } catch (e) { return ''; } })();
 /* Every picture ships inside this extension's images/ folder. */
 function TBC_ASSET(path) { return TBC_HERE ? TBC_HERE + 'images/' + path : null; }
@@ -11493,6 +11494,7 @@ function lvOpenMapOverlay(L, view, base) {
   head.appendChild(title); head.appendChild(close); card.appendChild(head);
   const body = document.createElement('div'); card.appendChild(body);
   const foot = document.createElement('div'); foot.className = 'tlv-ov-foot'; card.appendChild(foot);
+  let win = null;
   function show(mapKey) {
     body.textContent = ''; foot.textContent = '';
     let p = plan && plan.map ? plan : null;
@@ -11500,7 +11502,7 @@ function lvOpenMapOverlay(L, view, base) {
     if (!p) { title.textContent = 'Where am I?'; const e = document.createElement('div'); e.className = 'tlv-empty'; e.textContent = plan && plan.offmap ? plan.offmap : 'No place yet. The dot appears once a reply carries the ◆ place line.'; body.appendChild(e); p = { map: 'dicathen', x: null, y: null, r: 0 }; }
     const tr = view && view.transit && view.transit.from && view.transit.to ? L.label(view.transit.from) + ' → ' + L.label(view.transit.to) : '';
     title.textContent = '🗺 ' + TBATE_MAPS[p.map].name + (tr ? '  ·  ◆ ' + tr : view && view.loc ? '  ·  ◆ ' + L.label(view.loc) : '');
-    body.appendChild(lvMapFigure(p, base, { big: true }));
+    body.appendChild(lvMapFigure(p, base, { big: true })); setTimeout(() => win && win.fit(), 0);
     const cap = document.createElement('span'); cap.textContent = (p === plan ? plan.caption : (plan && plan.offmap) || (plan && plan.map ? 'You are on the other map.' : '')) || ''; foot.appendChild(cap);
     const fig = body.querySelector('.tlv-map');
     if (fig && p.x != null) { let z = window.innerWidth < 700; fig.tlvZoom(z); const zb = document.createElement('button'); const lab = () => { zb.textContent = z ? '🔍 Whole map' : '🔍 Zoom to me'; }; lab();
@@ -11512,8 +11514,7 @@ function lvOpenMapOverlay(L, view, base) {
   const esc = (e) => { if (e.key === 'Escape') done(); };
   close.onclick = done; ov.addEventListener('click', (e) => { if (e.target === ov) done(); });
   document.addEventListener('keydown', esc);
-  show(null);
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); show(null); win = tbcWindow(ov, card);
   return ov;
 }
 
@@ -11939,6 +11940,19 @@ const TBC_CSS = `
 .tbc-photo{max-width:100%;max-height:calc(100dvh - 120px);display:block;margin:0 auto;border-radius:8px}
 `;
 
+/* The big map and the pictures are windows: move them by the title, pull an edge or a corner. On a phone they fill the screen. */
+function tbcWindow(ov, card) {
+  const fit = () => {
+    const pic = card.querySelector('.tlv-map-big, .tbc-photo'); if (!pic) return; pic.style.width = pic.style.height = '';
+    if (!card.classList.contains('sized')) return;
+    const others = [...card.children].filter((c) => !c.contains(pic) && !c.classList.contains('lw-grip')).reduce((n, c) => n + c.offsetHeight + 8, 0);
+    const W = card.clientWidth - 24, H = Math.max(60, card.clientHeight - others - 24), r = parseFloat(pic.style.aspectRatio) || pic.naturalWidth / pic.naturalHeight || 1.5, w = Math.min(W, H * r);
+    pic.style.width = Math.floor(w) + 'px'; pic.style.height = Math.floor(w / r) + 'px'; pic.style.maxHeight = 'none'; pic.style.margin = '0 auto';
+  };
+  const win = makeWindow({ host: ov, el: () => card, drag: '.tlv-ov-head', min: [300, 240], off: () => window.innerWidth <= 700, get: () => tbcStore.get('geo_big', null), set: (g) => tbcStore.set('geo_big', g), changed: fit });
+  win.fit = fit; win.place(); window.addEventListener('resize', win.place); const gone = ov.remove; ov.remove = function () { window.removeEventListener('resize', win.place); gone.call(ov); };
+  return win;
+}
 /* Full-size picture, same frame as the big map. */
 function tbcOpenPicture(srcs, title, caption) {
   document.querySelectorAll('.tlv-overlay').forEach((e) => e.remove());
@@ -11954,7 +11968,7 @@ function tbcOpenPicture(srcs, title, caption) {
   const done = () => { ov.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e) => { if (e.key === 'Escape') done(); };
   x.onclick = done; ov.addEventListener('click', (e) => { if (e.target === ov || e.target === img) done(); });
-  document.addEventListener('keydown', esc); document.body.appendChild(ov);
+  document.addEventListener('keydown', esc); document.body.appendChild(ov); const win = tbcWindow(ov, card); img.addEventListener('load', win.fit);
 }
 
 /* The scene card. hooks: pinPlace(id|null), pinLook(charId, idx|null), refresh(), close() (optional), onCollapse(bool) (optional) */
@@ -12097,9 +12111,14 @@ function tbcMountScene(root, L, hooks) {
     const R = createPartyReader(TBATE_PORTRAITS);
     const style = document.createElement('style'); style.id = 'tbc-style';
     style.textContent = PH_CSS + LV_CSS + TBC_CSS + `
-#tbc-float{position:fixed;right:12px;top:64px;width:min(350px,94vw);max-height:calc(100dvh - 80px);overflow:auto;z-index:3000;border-radius:14px;padding:10px;box-sizing:border-box;
+#tbc-float{position:fixed;right:12px;top:64px;width:min(350px,94vw);max-height:calc(100dvh - 80px);display:flex;flex-direction:column;overflow:hidden;z-index:3000;border-radius:14px;box-sizing:border-box;
   background:var(--SmartThemeBlurTintColor,#1b1a26ee);backdrop-filter:blur(8px);border:1px solid rgba(124,92,255,.45);box-shadow:0 8px 32px #0007}
-#tbc-float.tbc-hidden{display:none}
+#tbc-float.tbc-hidden,#tbc-float.tbc-away{display:none}
+#tbc-float .tbc-scroll{overflow:auto;flex:1 1 auto;min-height:0;padding:10px;scrollbar-width:thin}
+#tbc-float .tbc-top{touch-action:none;cursor:grab;margin:-10px -10px 0;padding:10px 12px 4px}#tbc-float .tbc-top .tbc-title{cursor:inherit}#tbc-float.lw-moving .tbc-top{cursor:grabbing}
+#tbc-float.sized .tbc-hero{aspect-ratio:auto;height:var(--hero);flex:none}
+.tlv-ov-card{position:relative}.tlv-ov-head{cursor:grab;touch-action:none}
+@media(min-width:701px){.tlv-overlay{background:none!important;backdrop-filter:none!important;pointer-events:none}.tlv-ov-card{pointer-events:auto;box-shadow:0 16px 50px #000a}}
 .tbc-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
 .tbc-row .tlv-strip,.tbc-row .tph-strip{margin:0}`;
     document.head.appendChild(style);
@@ -12107,7 +12126,17 @@ function tbcMountScene(root, L, hooks) {
     const box = document.createElement('div'); box.id = 'tbc-float';
     box.className = tbcStore.get('st_open', window.innerWidth >= 900) ? '' : 'tbc-hidden';
     document.body.appendChild(box);
-    function toggle(open) { open = open == null ? box.classList.contains('tbc-hidden') : open; box.classList.toggle('tbc-hidden', !open); tbcStore.set('st_open', open); }
+    const inner = document.createElement('div'); inner.className = 'tbc-scroll'; box.appendChild(inner);
+    const old = tbcStore.get('st_pos', null); if (old && !tbcStore.get('geo', null)) tbcStore.set('geo', { x: old.x, y: old.y }); tbcStore.set('st_pos', null);
+    const win = makeWindow({ host: box, el: () => box, drag: '.tbc-top', min: [240, 200], small: () => !!tbcStore.get('collapsed', false), get: () => tbcStore.get('geo', null), set: (g) => tbcStore.set('geo', g),
+      changed: (b, g) => { if (g && g.w) b.style.setProperty('--hero', Math.round(Math.max(110, Math.min(g.w * 0.62, (g.h || window.innerHeight * 0.8) * 0.5))) + 'px'); } });
+    window.addEventListener('resize', win.place);
+    let asked = false;
+    // stays out of chats of other worlds; the menu still opens it anywhere
+    const here = () => { const x = ST(), ch = x.characters && x.characters[x.characterId]; return /tbate|beginning after the end/i.test((x.name2 || '') + ' ' + ((ch && ch.name) || '')) || /dicathen|alacrya|epheotus|TB-ARC/i.test(String(((x.chat || []).filter((m) => !m.is_user).pop() || {}).mes || '').slice(0, 3000)); };
+    function away() { const mine = here(); const was = box.classList.contains('tbc-away'); box.classList.toggle('tbc-away', !(mine || asked)); if (was) win.place(); }
+    function toggle(open) { open = open == null ? box.classList.contains('tbc-hidden') || box.classList.contains('tbc-away') : open; asked = !!open; box.classList.toggle('tbc-hidden', !open); tbcStore.set('st_open', open); away(); win.place(); }
+    if (c.lumi) { c.lumi.menu('Open or close the panel', () => toggle()); c.lumi.menu('TBATE map', () => lvOpenMapOverlay(L, lv.current, '')); }
     const menu = document.getElementById('extensionsMenu');
     if (menu) { const item = document.createElement('div'); item.className = 'list-group-item flex-container flexGap5 interactable'; item.tabIndex = 0;
       item.innerHTML = '<div class="fa-solid fa-map-location-dot extensionsMenuExtensionButton"></div>TBATE Companion'; item.onclick = () => toggle(); menu.appendChild(item); }
@@ -12115,11 +12144,12 @@ function tbcMountScene(root, L, hooks) {
     let scene = null;
     const lv = lvController(L, (view, meta) => { if (scene) scene.setPlace(view, meta); });
     const ph = phController(R, (v) => { if (scene) scene.setParty(v); });
-    scene = tbcMountScene(box, L, {
+    scene = tbcMountScene(inner, L, {
       pinPlace: (id) => lv.pin(id),
       pinLook: (id, n) => { ph.pin(id, n); scanLatest(); },
       refresh: () => { lv.refresh(); restripAll(); },
       close: () => toggle(false),
+      onCollapse: () => win.place(),
     });
     const chatId = () => { const x = ST(); return (x.getCurrentChatId && x.getCurrentChatId()) || x.chatId || null; };
     const dayKey = () => 'day:' + (chatId() || 'none');
@@ -12140,11 +12170,12 @@ function tbcMountScene(root, L, hooks) {
       return true;
     }
     function stripFor(i, view, party) {
-      const mes = document.querySelector('#chat .mes[mesid="' + i + '"]'); if (!mes) return;
-      mes.querySelectorAll('.tbc-row').forEach((e) => e.remove());
+      const at = c.lumi && c.lumi.slots().find((x) => x.i === i);
+      const mes = c.lumi ? null : document.querySelector('#chat .mes[mesid="' + i + '"]'); if (!mes && !at) return;
+      if (at) at.put(null); else mes.querySelectorAll('.tbc-row').forEach((e) => e.remove());
       if (view && view.loc) views.set(String(i), view);
-      const banner = decorateBanner(mes, view);
-      if (!lvSettings().strip) return;
+      const banner = !at && decorateBanner(mes, view);
+      if (!lvSettings().strip || !here()) return;
       const row = document.createElement('div'); row.className = 'tbc-row';
       if (!banner && view && view.loc) {
         const holder = document.createElement('div'); holder.innerHTML = lvStripHtml(view, L);
@@ -12154,6 +12185,7 @@ function tbcMountScene(root, L, hooks) {
       const faces = party && phStripEl(party);
       if (faces) { faces.title = 'Open the TBATE Companion'; faces.addEventListener('click', () => toggle(true)); row.appendChild(faces); }
       if (!row.childNodes.length) return;
+      if (at) { at.put(row); return; }
       const tgt = mes.querySelector('.mes_text'); if (!tgt) return;
       tgt.parentNode.insertBefore(row, tgt);
     }
@@ -12170,8 +12202,9 @@ function tbcMountScene(root, L, hooks) {
       for (let i = x.chat.length - 1; i >= from; i--) { const m = x.chat[i]; if (m && !m.is_user && !m.is_system && (R.header(m.mes) || L.placeLine(m.mes))) { lastWith = i; break; } }
       // oldest first, so the chat's story time builds up the way the story did
       for (let i = from; i < x.chat.length; i++) readIndex(i, i === lastWith);
+      away();
     }
-    function restripAll() { document.querySelectorAll('#chat .tbc-row').forEach((e) => e.remove()); scanLatest(); }
+    function restripAll() { if (c.lumi) c.lumi.slots().forEach((s) => s.node && s.put(null)); else document.querySelectorAll('#chat .tbc-row').forEach((e) => e.remove()); scanLatest(); }
     document.addEventListener('click', (e) => {
       const t = e.target && e.target.closest && e.target.closest('.mes_text [data-tbate-hud="place"]'); if (!t) return;
       const mes = t.closest('.mes'); const i = mes && mes.getAttribute('mesid'); if (i == null) return;
@@ -12185,25 +12218,15 @@ function tbcMountScene(root, L, hooks) {
 
     const E = c.eventTypes || c.event_types; const on = (n, f) => { if (E && E[n]) c.eventSource.on(E[n], f); };
     const last = () => { const x = ST(); return (x.chat ? x.chat.length : 1) - 1; };
-    on('CHARACTER_MESSAGE_RENDERED', (i) => readIndex(Number(i), Number(i) === last()));
+    on('CHARACTER_MESSAGE_RENDERED', (i) => { readIndex(Number(i), Number(i) === last()); away(); });
     on('MESSAGE_SWIPED', (i) => setTimeout(() => readIndex(Number(i), Number(i) === last()), 50));
     on('MESSAGE_EDITED', (i) => setTimeout(() => readIndex(Number(i), Number(i) === last()), 50));
     on('MESSAGE_UPDATED', (i) => setTimeout(() => readIndex(Number(i), Number(i) === last()), 50));
     on('MESSAGE_DELETED', () => setTimeout(scanLatest, 50));
     on('CHAT_CHANGED', () => setTimeout(() => { setChat(); scanLatest(); }, 200));
     on('MORE_MESSAGES_LOADED', () => setTimeout(scanLatest, 100));
-    setChat(); scanLatest();
+    setChat(); scanLatest(); win.place();
 
-    // drag the card by its title; the spot is remembered
-    const pos = tbcStore.get('st_pos', null);
-    if (pos && pos.x < window.innerWidth - 60 && pos.y < window.innerHeight - 40) Object.assign(box.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto' });
-    box.addEventListener('pointerdown', (e) => {
-      if (!e.target.closest || !e.target.closest('.tbc-title')) return;
-      const r = box.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top; e.preventDefault();
-      const mv = (ev) => { const x = Math.max(0, Math.min(window.innerWidth - 60, ev.clientX - dx)); const y = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - dy)); Object.assign(box.style, { left: x + 'px', top: y + 'px', right: 'auto' }); };
-      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); const r2 = box.getBoundingClientRect(); tbcStore.set('st_pos', { x: Math.round(r2.left), y: Math.round(r2.top) }); };
-      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
-    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
